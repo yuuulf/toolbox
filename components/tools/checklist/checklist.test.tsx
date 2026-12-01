@@ -100,6 +100,23 @@ describe('Checklist', () => {
     expect(removeChecked()).toBeDisabled()
   })
 
+  it('「チェック済みを削除」は並び替えと完了数の後、一覧の前にあり、押しても入力中の項目は残る', async () => {
+    const { user } = await setup()
+    await addItem(user, { text: 'A' })
+    await user.click(screen.getByRole('checkbox', { name: 'A' }))
+    const button = screen.getByRole('button', { name: 'チェック済みを削除' })
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(follows(screen.getByLabelText('並び替え'), button)).toBe(true)
+    expect(follows(screen.getByText('1/1'), button)).toBe(true)
+    expect(follows(button, screen.getByRole('list'))).toBe(true)
+
+    await user.type(screen.getByLabelText('項目'), '書きかけ')
+    await user.click(button)
+    expect(screen.getByText('項目はまだありません。')).toBeInTheDocument()
+    expect(screen.getByLabelText('項目')).toHaveValue('書きかけ')
+  })
+
   it('項目を個別に削除する', async () => {
     const { user } = await setup()
     await addItem(user, { text: '請求書を送る' })

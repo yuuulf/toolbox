@@ -20,18 +20,9 @@ type Props = {
   /** タグの入力候補 */
   tags: string[]
   onAdd: (item: NewItem) => void
-  /** チェック済みの件数。0 件のときは「チェック済みを削除」を押せない */
-  checkedCount: number
-  onRemoveChecked: () => void
 }
 
-export function AddItemForm({
-  itemCount,
-  tags,
-  onAdd,
-  checkedCount,
-  onRemoveChecked,
-}: Props) {
+export function AddItemForm({ itemCount, tags, onAdd }: Props) {
   const textId = useId()
   const tagId = useId()
   const tagListId = useId()
@@ -62,7 +53,7 @@ export function AddItemForm({
   }
 
   return (
-    // 幅 768px 以上では、左に項目（2）、右にタグ・期限・操作（1）を並べる。
+    // 幅 768px 以上では、左に項目（2）、右にタグ・期限・追加（1）を並べる。
     // 項目の欄は右の列の高さまで伸ばす
     <form
       onSubmit={handleSubmit}
@@ -116,21 +107,13 @@ export function AddItemForm({
             className={FIELD_CLASS}
           />
         </div>
-        <div className="flex flex-col items-start gap-2">
+        <div>
           <IconButton
             type="submit"
             label="追加"
             icon={<PlusIcon />}
             disabled={!canAdd}
           />
-          <button
-            type="button"
-            onClick={onRemoveChecked}
-            disabled={checkedCount === 0}
-            className="rounded-md border border-zinc-300 px-3 py-1 text-sm font-semibold hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
-          >
-            チェック済みを削除
-          </button>
         </div>
       </div>
       <p

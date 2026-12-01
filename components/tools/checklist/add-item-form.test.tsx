@@ -4,31 +4,16 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AddItemForm } from './add-item-form'
 
-function setup({
-  itemCount = 0,
-  tags = [] as string[],
-  checkedCount = 0,
-} = {}) {
+function setup({ itemCount = 0, tags = [] as string[] } = {}) {
   const onAdd = vi.fn()
-  const onRemoveChecked = vi.fn()
-  render(
-    <AddItemForm
-      itemCount={itemCount}
-      tags={tags}
-      onAdd={onAdd}
-      checkedCount={checkedCount}
-      onRemoveChecked={onRemoveChecked}
-    />,
-  )
-  return { onAdd, onRemoveChecked, user: userEvent.setup() }
+  render(<AddItemForm itemCount={itemCount} tags={tags} onAdd={onAdd} />)
+  return { onAdd, user: userEvent.setup() }
 }
 
 const textInput = () => screen.getByLabelText('項目')
 const tagInput = () => screen.getByLabelText('タグ')
 const dueInput = () => screen.getByLabelText('期限')
 const addButton = () => screen.getByRole('button', { name: '追加' })
-const removeCheckedButton = () =>
-  screen.getByRole('button', { name: 'チェック済みを削除' })
 
 describe('AddItemForm', () => {
   it('追加ボタンは文字のない「+」のアイコンで、名前とツールチップは「追加」', () => {
@@ -139,28 +124,6 @@ describe('AddItemForm', () => {
         (option) => option.value,
       ),
     ).toEqual(['あとで', '仕事'])
-  })
-
-  it('「チェック済みを削除」は追加ボタンの後（下）にある', () => {
-    setup({ checkedCount: 1 })
-    expect(
-      addButton().compareDocumentPosition(removeCheckedButton()) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('チェック済みが 0 件のときは「チェック済みを削除」を押せない', () => {
-    setup({ checkedCount: 0 })
-    expect(removeCheckedButton()).toBeDisabled()
-  })
-
-  it('「チェック済みを削除」を押すと onRemoveChecked が呼ばれ、追加はしない', async () => {
-    const { onAdd, onRemoveChecked, user } = setup({ checkedCount: 2 })
-    await user.type(textInput(), 'メールを確認')
-    await user.click(removeCheckedButton())
-    expect(onRemoveChecked).toHaveBeenCalledTimes(1)
-    expect(onAdd).not.toHaveBeenCalled()
-    expect(textInput()).toHaveValue('メールを確認')
   })
 
   it('項目は 500 文字、タグは 20 文字までに制限する', () => {

@@ -89,8 +89,6 @@ export function Checklist() {
         itemCount={data.items.length}
         tags={collectTags(data.items)}
         onAdd={handleAdd}
-        checkedCount={done}
-        onRemoveChecked={() => update(removeChecked(data))}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -114,7 +112,17 @@ export function Checklist() {
             ))}
           </select>
         </div>
-        <CompletionCount done={done} total={data.items.length} />
+        <div className="flex items-center gap-3">
+          <CompletionCount done={done} total={data.items.length} />
+          <button
+            type="button"
+            onClick={() => update(removeChecked(data))}
+            disabled={done === 0}
+            className="rounded-md border border-zinc-300 px-3 py-1 text-sm font-semibold hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          >
+            チェック済みを削除
+          </button>
+        </div>
       </div>
       <ItemList
         items={sortItems(data.items, sort)}
