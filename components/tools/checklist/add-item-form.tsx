@@ -20,9 +20,18 @@ type Props = {
   /** タグの入力候補 */
   tags: string[]
   onAdd: (item: NewItem) => void
+  /** チェック済みの件数。0 件のときは「チェック済みを削除」を押せない */
+  checkedCount: number
+  onRemoveChecked: () => void
 }
 
-export function AddItemForm({ itemCount, tags, onAdd }: Props) {
+export function AddItemForm({
+  itemCount,
+  tags,
+  onAdd,
+  checkedCount,
+  onRemoveChecked,
+}: Props) {
   const textId = useId()
   const tagId = useId()
   const tagListId = useId()
@@ -53,8 +62,13 @@ export function AddItemForm({ itemCount, tags, onAdd }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1">
+    // 幅 768px 以上では、左に項目（2）、右にタグ・期限・操作（1）を並べる。
+    // 項目の欄は右の列の高さまで伸ばす
+    <form
+      onSubmit={handleSubmit}
+      className="grid gap-x-4 gap-y-2 md:grid-cols-3"
+    >
+      <div className="flex flex-col gap-1 md:col-span-2">
         <label htmlFor={textId} className="text-sm font-medium">
           項目
         </label>
@@ -66,11 +80,11 @@ export function AddItemForm({ itemCount, tags, onAdd }: Props) {
           maxLength={MAX_TEXT_LENGTH}
           rows={TEXT_ROWS}
           placeholder="Ctrl/⌘+Enter で追加"
-          className={`${FIELD_CLASS} resize-y`}
+          className={`${FIELD_CLASS} resize-y md:flex-1`}
         />
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex flex-col gap-1">
           <label htmlFor={tagId} className="text-sm font-medium">
             タグ
           </label>
@@ -102,16 +116,26 @@ export function AddItemForm({ itemCount, tags, onAdd }: Props) {
             className={FIELD_CLASS}
           />
         </div>
-        <IconButton
-          type="submit"
-          label="追加"
-          icon={<PlusIcon />}
-          disabled={!canAdd}
-        />
+        <div className="flex flex-col items-start gap-2">
+          <IconButton
+            type="submit"
+            label="追加"
+            icon={<PlusIcon />}
+            disabled={!canAdd}
+          />
+          <button
+            type="button"
+            onClick={onRemoveChecked}
+            disabled={checkedCount === 0}
+            className="rounded-md border border-zinc-300 px-3 py-1 text-sm font-semibold hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          >
+            チェック済みを削除
+          </button>
+        </div>
       </div>
       <p
         aria-live="polite"
-        className="text-xs text-zinc-600 dark:text-zinc-400"
+        className="text-xs text-zinc-600 md:col-span-3 dark:text-zinc-400"
       >
         {isFull ? `項目は${MAX_ITEMS}件までです。` : ''}
       </p>

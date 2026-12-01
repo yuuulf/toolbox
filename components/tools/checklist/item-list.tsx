@@ -19,11 +19,15 @@ export function ItemList({ items, onToggle, onRemove }: Props) {
   }
 
   // 項目が多いときは一覧の中でスクロールさせ、上の入力欄が見えたままになるようにする。
-  // 広い画面では、中身の高さのまま、ツールの領域の残りの高さまで伸びる
+  // 広い画面では、中身の高さのまま、ツールの領域の残りの高さまで伸びる。
+  // 幅 1024px 以上では2列にし、グリッドが DOM の順に埋まるので左→右・上→下の順（Tab の順も同じ）になる
   return (
-    <ul className="flex max-h-112 flex-col gap-1 overflow-y-auto lg:max-h-none lg:min-h-0">
+    <ul className="grid max-h-112 content-start gap-2 overflow-y-auto lg:max-h-none lg:min-h-0 lg:grid-cols-2 lg:gap-x-4">
       {items.map((item) => (
-        <li key={item.id} className="flex items-start gap-2">
+        <li
+          key={item.id}
+          className="flex items-start gap-2 rounded-md border border-zinc-200 p-3 dark:border-zinc-800"
+        >
           <label className="flex min-w-0 flex-1 items-start gap-2 py-0.5 text-sm">
             <input
               type="checkbox"

@@ -81,6 +81,20 @@ describe('ItemList', () => {
     ).toBeInTheDocument()
   })
 
+  it('1つのリストに、渡された順（＝Tab で移動する順）で項目を並べる', () => {
+    setup([
+      { id: 'a', text: 'A', checked: false },
+      { id: 'b', text: 'B', checked: false },
+      { id: 'c', text: 'C', checked: false },
+    ])
+    expect(screen.getAllByRole('list')).toHaveLength(1)
+    expect(
+      screen
+        .getAllByRole('checkbox')
+        .map((box) => box.closest('label')?.textContent),
+    ).toEqual(['A', 'B', 'C'])
+  })
+
   it('項目がないときは、まだないことを表示する', () => {
     setup([])
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
