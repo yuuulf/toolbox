@@ -52,8 +52,7 @@ export const tools: ToolDefinition[] = [
   {
     slug: 'checklist',
     name: 'チェックリスト',
-    description:
-      '月次・週次・日次の繰り返しのチェックリストと、一時的なチェックリストを使えます。',
+    description: 'タグと期限を付けて並び替えられるチェックリストです。',
     storage: 'localStorage',
     component: Checklist,
   },
