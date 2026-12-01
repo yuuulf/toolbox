@@ -107,7 +107,7 @@ export function AddItemForm({ itemCount, tags, onAdd }: Props) {
             className={FIELD_CLASS}
           />
         </div>
-        <div>
+        <div className="flex justify-end">
           <IconButton
             type="submit"
             label="追加"
