@@ -1,10 +1,10 @@
 import { IconButton } from '@/components/icon-button'
 import { TrashIcon } from '@/components/icons'
-
-export type ItemView = { id: string; text: string; checked: boolean }
+import type { ChecklistItem } from '@/lib/tools/checklist'
+import { firstLine, formatDue } from '@/lib/tools/checklist'
 
 type Props = {
-  items: ItemView[]
+  items: ChecklistItem[]
   onToggle: (id: string) => void
   onRemove: (id: string) => void
 }
@@ -18,8 +18,8 @@ export function ItemList({ items, onToggle, onRemove }: Props) {
     )
   }
 
-  // 1画面に収めるため、項目が多いときは一覧の中でスクロールさせる。
-  // 広い画面では、中身の高さのまま、リストの枠（section）の残りの高さまで伸びる
+  // 項目が多いときは一覧の中でスクロールさせ、上の入力欄が見えたままになるようにする。
+  // 広い画面では、中身の高さのまま、ツールの領域の残りの高さまで伸びる
   return (
     <ul className="flex max-h-112 flex-col gap-1 overflow-y-auto lg:max-h-none lg:min-h-0">
       {items.map((item) => (
@@ -31,18 +31,32 @@ export function ItemList({ items, onToggle, onRemove }: Props) {
               onChange={() => onToggle(item.id)}
               className="mt-0.5 shrink-0"
             />
-            <span
-              className={
-                item.checked
-                  ? 'break-words text-zinc-500 line-through dark:text-zinc-400'
-                  : 'break-words'
-              }
-            >
-              {item.text}
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span
+                className={
+                  item.checked
+                    ? 'break-words whitespace-pre-wrap text-zinc-500 line-through dark:text-zinc-400'
+                    : 'break-words whitespace-pre-wrap'
+                }
+              >
+                {item.text}
+              </span>
+              {(item.tag !== undefined || item.due !== undefined) && (
+                <span className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+                  {item.tag !== undefined && (
+                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                      {item.tag}
+                    </span>
+                  )}
+                  {item.due !== undefined && (
+                    <span>期限 {formatDue(item.due)}</span>
+                  )}
+                </span>
+              )}
             </span>
           </label>
           <IconButton
-            label={`${item.text} を削除`}
+            label={`${firstLine(item.text)} を削除`}
             icon={<TrashIcon />}
             onClick={() => onRemove(item.id)}
             variant="subtle"
