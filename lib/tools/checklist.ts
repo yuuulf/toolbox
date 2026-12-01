@@ -1,174 +1,155 @@
 import { readJson, writeJson } from '@/lib/storage'
-import type { RecurringKind } from './checklist-period'
-import { isDayKey, isMonthKey, isRetained } from './checklist-period'
 import { randomUuid } from './id-generate'
 
 export const CHECKLIST_KEY = 'toolbox:checklist:data'
-export const MAX_ITEMS = 30
-export const MAX_TEXT_LENGTH = 100
+export const CHECKLIST_SORT_KEY = 'toolbox:checklist:sort'
+export const MAX_ITEMS = 100
+export const MAX_TEXT_LENGTH = 500
+export const MAX_TAG_LENGTH = 20
 
-export const RECURRING_KINDS: readonly RecurringKind[] = [
-  'monthly',
-  'weekly',
-  'daily',
-]
+// 以前の形式（月次・週次・日次・一時の4つのリスト）の一時のリストの上限。引き継ぎの検証に使う
+const LEGACY_MAX_ITEMS = 30
+const LEGACY_MAX_TEXT_LENGTH = 100
 
-export type Item = { id: string; text: string }
-export type TemporaryItem = Item & { checked: boolean }
+const DUE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+const WEEKDAY_LABELS = ['日', '月', '火', '水', '木', '金', '土']
 
-export type RecurringList = {
-  items: Item[]
-  /** 期間のキー → チェック済みの項目 ID */
-  checks: Record<string, string[]>
+export type ChecklistItem = {
+  id: string
+  /** 前後の空白を除いた本文。途中の改行を含みうる */
+  text: string
+  checked: boolean
+  /** タグなしはプロパティごと省く */
+  tag?: string
+  /** 'YYYY-MM-DD'。期限なしはプロパティごと省く */
+  due?: string
 }
 
-export type ChecklistData = Record<RecurringKind, RecurringList> & {
-  temporary: { items: TemporaryItem[] }
-}
+export type ChecklistData = { items: ChecklistItem[] }
 
-export type ListKind = RecurringKind | 'temporary'
+export const SORT_ORDERS = ['added', 'tag', 'due'] as const
+export type SortOrder = (typeof SORT_ORDERS)[number]
+
+export type NewItem = { text: string; tag: string; due: string }
 
 export type AddResult =
   | { ok: true; data: ChecklistData }
-  | { ok: false; reason: 'empty' | 'too-long' | 'full' }
+  | {
+      ok: false
+      reason: 'empty' | 'too-long' | 'tag-too-long' | 'invalid-due' | 'full'
+    }
 
-export const EMPTY_CHECKLIST: ChecklistData = {
-  monthly: { items: [], checks: {} },
-  weekly: { items: [], checks: {} },
-  daily: { items: [], checks: {} },
-  temporary: { items: [] },
-}
+export const EMPTY_CHECKLIST: ChecklistData = { items: [] }
 
 // ---- 項目の操作（すべて新しい値を返す） ----
 
-export function addItem(
-  data: ChecklistData,
-  list: ListKind,
-  text: string,
-): AddResult {
-  const trimmed = text.trim()
-  if (trimmed === '') return { ok: false, reason: 'empty' }
-  if (trimmed.length > MAX_TEXT_LENGTH) return { ok: false, reason: 'too-long' }
-  if (data[list].items.length >= MAX_ITEMS) return { ok: false, reason: 'full' }
+export function addItem(data: ChecklistData, input: NewItem): AddResult {
+  const text = input.text.trim()
+  const tag = input.tag.trim()
+  const due = input.due
+  if (text === '') return { ok: false, reason: 'empty' }
+  if (text.length > MAX_TEXT_LENGTH) return { ok: false, reason: 'too-long' }
+  if (tag.length > MAX_TAG_LENGTH) return { ok: false, reason: 'tag-too-long' }
+  if (due !== '' && !isDueKey(due)) return { ok: false, reason: 'invalid-due' }
+  if (data.items.length >= MAX_ITEMS) return { ok: false, reason: 'full' }
 
-  const item: Item = { id: randomUuid(), text: trimmed }
-  if (list === 'temporary') {
-    return {
-      ok: true,
-      data: {
-        ...data,
-        temporary: {
-          items: [...data.temporary.items, { ...item, checked: false }],
-        },
-      },
-    }
-  }
+  const item: ChecklistItem = { id: randomUuid(), text, checked: false }
+  if (tag !== '') item.tag = tag
+  if (due !== '') item.due = due
+  return { ok: true, data: { items: [...data.items, item] } }
+}
+
+export function removeItem(data: ChecklistData, id: string): ChecklistData {
+  return { items: data.items.filter((item) => item.id !== id) }
+}
+
+export function toggleItem(data: ChecklistData, id: string): ChecklistData {
   return {
-    ok: true,
-    data: {
-      ...data,
-      [list]: { ...data[list], items: [...data[list].items, item] },
-    },
+    items: data.items.map((item) =>
+      item.id === id ? { ...item, checked: !item.checked } : item,
+    ),
   }
 }
 
-/** 繰り返しのリストでは、その項目の全期間のチェックも削除する */
-export function removeItem(
-  data: ChecklistData,
-  list: ListKind,
-  id: string,
-): ChecklistData {
-  if (list === 'temporary') {
-    return {
-      ...data,
-      temporary: {
-        items: data.temporary.items.filter((item) => item.id !== id),
-      },
-    }
-  }
-  const { items, checks } = data[list]
-  return {
-    ...data,
-    [list]: {
-      items: items.filter((item) => item.id !== id),
-      checks: mapChecks(checks, (ids) =>
-        ids.filter((checked) => checked !== id),
-      ),
-    },
-  }
+export function removeChecked(data: ChecklistData): ChecklistData {
+  return { items: data.items.filter((item) => !item.checked) }
 }
 
-export function isChecked(
-  data: ChecklistData,
-  list: RecurringKind,
-  period: string,
-  id: string,
-): boolean {
-  return data[list].checks[period]?.includes(id) ?? false
+/** 削除ボタンの名前などに使う本文の1行目 */
+export function firstLine(text: string): string {
+  return text.split('\n', 1)[0]
 }
 
-export function toggleCheck(
-  data: ChecklistData,
-  list: RecurringKind,
-  period: string,
-  id: string,
-): ChecklistData {
-  const current = data[list].checks[period] ?? []
-  const next = current.includes(id)
-    ? current.filter((checked) => checked !== id)
-    : [...current, id]
-  const checks = { ...data[list].checks }
-  // 空になった期間はキーごと消し、保存値を小さく保つ
-  if (next.length === 0) delete checks[period]
-  else checks[period] = next
-  return { ...data, [list]: { ...data[list], checks } }
+// ---- 並び替え・表示 ----
+
+const collator = new Intl.Collator('ja')
+
+/** 値のない項目を最後に置いて比べる */
+function compareOptional(
+  a: string | undefined,
+  b: string | undefined,
+  compare: (a: string, b: string) => number,
+): number {
+  if (a === undefined) return b === undefined ? 0 : 1
+  if (b === undefined) return -1
+  return compare(a, b)
 }
 
-export function toggleTemporary(
-  data: ChecklistData,
-  id: string,
-): ChecklistData {
-  return {
-    ...data,
-    temporary: {
-      items: data.temporary.items.map((item) =>
-        item.id === id ? { ...item, checked: !item.checked } : item,
-      ),
-    },
-  }
+/** 表示用に並べた新しい配列を返す。同じ値どうしは追加順（保存順）のまま */
+export function sortItems(
+  items: readonly ChecklistItem[],
+  order: SortOrder,
+): ChecklistItem[] {
+  if (order === 'added') return [...items]
+  const compare =
+    order === 'tag'
+      ? (a: ChecklistItem, b: ChecklistItem) =>
+          compareOptional(a.tag, b.tag, collator.compare)
+      : // 'YYYY-MM-DD' は同じ桁数なので文字列の大小が日付の前後になる
+        (a: ChecklistItem, b: ChecklistItem) =>
+          compareOptional(a.due, b.due, (x, y) => (x < y ? -1 : x > y ? 1 : 0))
+  // 元の位置をタイブレークにして、並びを安定させる
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => compare(a.item, b.item) || a.index - b.index)
+    .map(({ item }) => item)
 }
 
-export function removeCheckedTemporary(data: ChecklistData): ChecklistData {
-  return {
-    ...data,
-    temporary: { items: data.temporary.items.filter((item) => !item.checked) },
-  }
+/** タグの入力候補。重複なしで日本語の順に並べる */
+export function collectTags(items: readonly ChecklistItem[]): string[] {
+  const tags = new Set<string>()
+  for (const item of items) if (item.tag !== undefined) tags.add(item.tag)
+  return [...tags].sort(collator.compare)
 }
 
-/** 残す範囲より古い期間のチェックを削除する。項目は変えない */
-export function pruneChecks(data: ChecklistData, today: Date): ChecklistData {
-  const next = { ...data }
-  for (const kind of RECURRING_KINDS) {
-    const checks = Object.fromEntries(
-      Object.entries(data[kind].checks).filter(([key]) =>
-        isRetained(kind, key, today),
-      ),
-    )
-    next[kind] = { ...data[kind], checks }
-  }
-  return next
+/** 'YYYY-MM-DD' をローカル時刻の日付にする。存在しない日付などは null */
+function parseDue(value: string): Date | null {
+  const match = DUE_PATTERN.exec(value)
+  if (!match) return null
+  const [year, month, day] = [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ]
+  // toISOString は UTC になり日付がずれるため、ローカル時刻の年・月・日で扱う
+  const date = new Date(year, month - 1, day)
+  // 2026-02-30 のような値は Date が翌月に繰り上げるので、元の値と一致するかで判定する
+  return date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+    ? date
+    : null
 }
 
-function mapChecks(
-  checks: Record<string, string[]>,
-  map: (ids: string[]) => string[],
-): Record<string, string[]> {
-  const result: Record<string, string[]> = {}
-  for (const [key, ids] of Object.entries(checks)) {
-    const next = map(ids)
-    if (next.length > 0) result[key] = next
-  }
-  return result
+export function isDueKey(value: string): boolean {
+  return parseDue(value) !== null
+}
+
+/** '2026-12-05' → '2026/12/5（土）'。年をまたぐ期限で紛らわしくないよう年も出す */
+export function formatDue(due: string): string {
+  const date = parseDue(due)
+  if (!date) return ''
+  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}（${WEEKDAY_LABELS[date.getDay()]}）`
 }
 
 // ---- 保存値の検証と読み書き（localStorage） ----
@@ -177,73 +158,84 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isItem(value: unknown): value is Item {
+function isText(value: unknown, maxLength: number): value is string {
+  return (
+    typeof value === 'string' &&
+    value.trim() !== '' &&
+    value.length <= maxLength
+  )
+}
+
+function isItem(value: unknown): value is ChecklistItem {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
     value.id !== '' &&
-    typeof value.text === 'string' &&
-    value.text.trim() !== '' &&
-    value.text.length <= MAX_TEXT_LENGTH
-  )
-}
-
-function isItemList(value: unknown): value is unknown[] {
-  return (
-    Array.isArray(value) && value.length <= MAX_ITEMS && value.every(isItem)
-  )
-}
-
-function isRecurringList(
-  value: unknown,
-  isKey: (key: string) => boolean,
-): value is RecurringList {
-  if (!isRecord(value) || !isItemList(value.items) || !isRecord(value.checks)) {
-    return false
-  }
-  return Object.entries(value.checks).every(
-    ([key, ids]) =>
-      isKey(key) &&
-      Array.isArray(ids) &&
-      ids.every((id) => typeof id === 'string'),
+    isText(value.text, MAX_TEXT_LENGTH) &&
+    typeof value.checked === 'boolean' &&
+    (value.tag === undefined || isText(value.tag, MAX_TAG_LENGTH)) &&
+    (value.due === undefined ||
+      (typeof value.due === 'string' && isDueKey(value.due)))
   )
 }
 
 export function isChecklistData(value: unknown): value is ChecklistData {
   return (
     isRecord(value) &&
-    isRecurringList(value.monthly, isMonthKey) &&
-    isRecurringList(value.weekly, isDayKey) &&
-    isRecurringList(value.daily, isDayKey) &&
-    isRecord(value.temporary) &&
-    isItemList(value.temporary.items) &&
-    value.temporary.items.every(
-      (item) => isRecord(item) && typeof item.checked === 'boolean',
-    )
+    Array.isArray(value.items) &&
+    value.items.length <= MAX_ITEMS &&
+    value.items.every(isItem)
   )
 }
 
-/** 項目にない ID のチェックを取り除く（手で編集された保存値などへの備え） */
-function dropUnknownChecks(data: ChecklistData): ChecklistData {
-  const next = { ...data }
-  for (const kind of RECURRING_KINDS) {
-    const ids = new Set(data[kind].items.map((item) => item.id))
-    next[kind] = {
-      ...data[kind],
-      checks: mapChecks(data[kind].checks, (checked) =>
-        checked.filter((id) => ids.has(id)),
-      ),
+/**
+ * 以前の形式の一時のリストの項目を、タグ・期限なしの項目として取り出す。
+ * 月次・週次・日次の部分は捨てるので検証もしない（そこが壊れていても一時の項目は引き継ぐ）
+ */
+function fromLegacy(value: unknown): ChecklistData | null {
+  if (!isRecord(value) || !isRecord(value.temporary)) return null
+  const items = value.temporary.items
+  if (!Array.isArray(items) || items.length > LEGACY_MAX_ITEMS) return null
+  const migrated: ChecklistItem[] = []
+  for (const item of items) {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== 'string' ||
+      item.id === '' ||
+      !isText(item.text, LEGACY_MAX_TEXT_LENGTH) ||
+      typeof item.checked !== 'boolean'
+    ) {
+      return null
     }
+    migrated.push({ id: item.id, text: item.text, checked: item.checked })
   }
-  return next
+  return { items: migrated }
+}
+
+// 新しい形か以前の形式かは読み込んだ後に見分けるため、ここでは JSON として読めた値をすべて受け取る
+function acceptAny(value: unknown): value is unknown {
+  return value !== undefined
 }
 
 export function loadChecklist(): ChecklistData {
-  return dropUnknownChecks(
-    readJson(CHECKLIST_KEY, isChecklistData, EMPTY_CHECKLIST),
-  )
+  // 読み込みだけでは書き換えない。以前の形式は次に保存したときに新しい形で上書きされる
+  const stored = readJson<unknown>(CHECKLIST_KEY, acceptAny, null)
+  if (isChecklistData(stored)) return stored
+  return fromLegacy(stored) ?? EMPTY_CHECKLIST
 }
 
 export function saveChecklist(data: ChecklistData): void {
   writeJson(CHECKLIST_KEY, data)
+}
+
+function isSortOrder(value: unknown): value is SortOrder {
+  return SORT_ORDERS.some((order) => order === value)
+}
+
+export function loadSortOrder(): SortOrder {
+  return readJson(CHECKLIST_SORT_KEY, isSortOrder, 'added')
+}
+
+export function saveSortOrder(order: SortOrder): void {
+  writeJson(CHECKLIST_SORT_KEY, order)
 }
