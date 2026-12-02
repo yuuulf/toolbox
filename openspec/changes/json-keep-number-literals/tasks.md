@@ -15,7 +15,7 @@
 
 - [x] 3.1 `npm run lint` / `npm run format:check` / `npm test` / `npm run build` がすべて成功することを確認する
 - [x] 3.2 開発サーバー（`http://localhost:3000/toolbox`）を Chrome と Safari で開き、大きな整数・`1.0`・`\u3042` を含む JSON を整形と圧縮の両方で試して値が変わらないこと、不正な JSON で今までどおりエラー（Chrome では行と列）が出ること、ネットワークに通信が出ないことを確認する
-- [ ] 3.3 ユーザーの確認を取ってから、作業ブランチを push して PR を作り、CI（`verify`）が成功することを確認する
+- [x] 3.3 ユーザーの確認を取ってから、作業ブランチを push して PR を作り、CI（`verify`）が成功することを確認する
 
 ## Workflow follow-up
 
