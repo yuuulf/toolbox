@@ -98,6 +98,7 @@ describe('toMarkdownFileName', () => {
     ['レベル2見出しだけ', '## 小見出し'],
     ['# の後に空白がない', '#タグ'],
     ['空の見出し', '#'],
+    ['下線で書いた見出し', 'タイトル\n===\n\n本文'],
   ])('%s のときは markdown.md', (_, markdown) => {
     expect(toMarkdownFileName(markdown)).toBe(`${DEFAULT_FILE_NAME}.md`)
   })
