@@ -47,6 +47,13 @@ describe('JsonFormatter', () => {
     )
   })
 
+  it('大きな整数を整形しても桁が変わらない', async () => {
+    const { user, input, output, format } = setup()
+    await paste(user, input, '{"id":12345678901234567890}')
+    await user.click(format)
+    expect(output.textContent).toBe('{\n  "id": 12345678901234567890\n}')
+  })
+
   it('インデントにタブを選ぶとタブで整形する', async () => {
     const { user, input, output, indent, format } = setup()
     await paste(user, input, SAMPLE)
