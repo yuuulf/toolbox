@@ -9,6 +9,8 @@ import {
   generatePassword,
   generateUuids,
   loadPasswordOptions,
+  parsePasswordLength,
+  parseUuidCount,
   PASSWORD_LENGTH_MAX,
   PASSWORD_LENGTH_MIN,
   savePasswordOptions,
@@ -49,14 +51,11 @@ function UuidSection() {
   const [countText, setCountText] = useState(String(UUID_COUNT_MIN))
   const [uuids, setUuids] = useState<string[]>([])
 
-  const count = Number(countText)
-  const isValidCount =
-    countText.trim() !== '' &&
-    Number.isInteger(count) &&
-    count >= UUID_COUNT_MIN &&
-    count <= UUID_COUNT_MAX
+  const count = parseUuidCount(countText)
+  const isValidCount = count !== null
 
   function handleGenerate() {
+    if (count === null) return
     const result = generateUuids(count)
     if (result.ok) setUuids(result.uuids)
   }
@@ -163,28 +162,18 @@ function PasswordSection() {
   const updateOptions = passwordOptionsStore.set
   const lengthText = lengthDraft ?? String(options.length)
 
-  const length = Number(lengthText)
-  const isValidLength =
-    lengthText.trim() !== '' &&
-    Number.isInteger(length) &&
-    length >= PASSWORD_LENGTH_MIN &&
-    length <= PASSWORD_LENGTH_MAX
+  const length = parsePasswordLength(lengthText)
+  const isValidLength = length !== null
   const hasCharset = CHARSET_LABELS.some(({ key }) => options[key])
 
   function handleLengthChange(text: string) {
     setLengthDraft(text)
-    const value = Number(text)
-    if (
-      text.trim() !== '' &&
-      Number.isInteger(value) &&
-      value >= PASSWORD_LENGTH_MIN &&
-      value <= PASSWORD_LENGTH_MAX
-    ) {
-      updateOptions({ ...options, length: value })
-    }
+    const value = parsePasswordLength(text)
+    if (value !== null) updateOptions({ ...options, length: value })
   }
 
   function handleGenerate() {
+    if (length === null) return
     const result = generatePassword({ ...options, length })
     if (result.ok) setPassword(result.password)
   }

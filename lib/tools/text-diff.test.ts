@@ -3,6 +3,7 @@ import type { DiffOp, DiffRow, Segment } from './text-diff'
 import {
   MAX_LINE_GRAPHEMES,
   MAX_LINES,
+  MAX_PAIR_GRAPHEMES_TOTAL,
   compareTexts,
   diffSequences,
 } from './text-diff'
@@ -229,5 +230,71 @@ describe('compareTexts', () => {
       kind: 'added',
       after: { lineNumber: 2, segments: [{ text: 'b', changed: false }] },
     })
+  })
+})
+
+describe('組の文字数の合計の上限', () => {
+  // 1行 MAX_LINE_GRAPHEMES 文字で、末尾の1文字だけが違う組を count 組作る
+  function longPairs(count: number) {
+    const body = 'あ'.repeat(MAX_LINE_GRAPHEMES - 1)
+    const lines = (end: string) =>
+      Array.from({ length: count }, (_, i) => `${i}`.padStart(4, '0'))
+        .map((id) => `${id}${body.slice(4)}${end}`)
+        .join('\n')
+    return { before: lines('い'), after: lines('う') }
+  }
+
+  function highlighted(result: ReturnType<typeof compareTexts>) {
+    if (!result.ok) throw new Error('比較できない')
+    return result.rows.some(
+      (row) =>
+        row.kind === 'changed' &&
+        row.before.segments.some((segment) => !segment.changed),
+    )
+  }
+
+  it('合計がちょうど上限なら文字単位で強調し、省略しない', () => {
+    const { before, after } = longPairs(
+      MAX_PAIR_GRAPHEMES_TOTAL / (MAX_LINE_GRAPHEMES * 2),
+    )
+    const result = compareTexts(before, after)
+    expect(result.ok && result.charDiffSkipped).toBe(false)
+    expect(highlighted(result)).toBe(true)
+  })
+
+  it('1文字でも超えると、すべての組を行全体の変更にして省略を知らせる', () => {
+    const { before, after } = longPairs(
+      MAX_PAIR_GRAPHEMES_TOTAL / (MAX_LINE_GRAPHEMES * 2),
+    )
+    // 1文字の行と空の行の組を足して、合計を上限 + 1 にする
+    const result = compareTexts(`${before}\nx`, `${after}\n`)
+    expect(result.ok && result.charDiffSkipped).toBe(true)
+    expect(highlighted(result)).toBe(false)
+    if (!result.ok) return
+    const changed = result.rows.filter((row) => row.kind === 'changed')
+    expect(changed).toHaveLength(11)
+    for (const row of changed) {
+      if (row.kind !== 'changed') continue
+      expect(row.before.segments.every((segment) => segment.changed)).toBe(true)
+      expect(row.after.segments.every((segment) => segment.changed)).toBe(true)
+    }
+  })
+
+  it('1行の上限を超える組があるだけなら、省略を知らせない', () => {
+    const long = 'あ'.repeat(MAX_LINE_GRAPHEMES + 1)
+    const result = compareTexts(long, `${long}い`)
+    expect(result.ok && result.charDiffSkipped).toBe(false)
+  })
+
+  it('組にならない削除・追加の行は合計に数えない', () => {
+    const huge = 'あ'.repeat(MAX_PAIR_GRAPHEMES_TOTAL + 1)
+    const result = compareTexts(`価格は100円です\n${huge}`, '価格は120円です')
+    expect(result.ok && result.charDiffSkipped).toBe(false)
+    expect(highlighted(result)).toBe(true)
+  })
+
+  it('差分がないときは省略しない', () => {
+    const result = compareTexts('a\nb', 'a\nb')
+    expect(result.ok && result.charDiffSkipped).toBe(false)
   })
 })

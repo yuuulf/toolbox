@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MAX_LINES } from '@/lib/tools/text-diff'
+import { MAX_LINE_GRAPHEMES, MAX_LINES } from '@/lib/tools/text-diff'
 import { TextDiff } from './text-diff'
 
 afterEach(() => {
@@ -53,6 +53,40 @@ describe('TextDiff', () => {
       await screen.findByText('比較できるのは 5,000 行までです。'),
     ).toBeTruthy()
     expect(screen.queryByRole('region', { name: '比較結果' })).toBeNull()
+  })
+
+  it('長い行の組が多いと、強調を省略したことを読み上げ領域に出し、結果も表示する', async () => {
+    render(<TextDiff />)
+    const lines = (end: string) =>
+      Array.from(
+        { length: 200 },
+        (_, i) => `${i}${'あ'.repeat(MAX_LINE_GRAPHEMES - 5)}${end}`,
+      ).join('\n')
+    fireEvent.change(screen.getByLabelText('変更前'), {
+      target: { value: lines('い') },
+    })
+    fireEvent.change(screen.getByLabelText('変更後'), {
+      target: { value: lines('う') },
+    })
+    const message = await screen.findByText(
+      '行が長いため、変わった文字の強調を省略しました。',
+    )
+    expect(message.getAttribute('aria-live')).toBe('polite')
+    expect(screen.getByRole('region', { name: '比較結果' })).toBeTruthy()
+  })
+
+  it('短い変更では強調を省略した案内を出さない', async () => {
+    render(<TextDiff />)
+    fireEvent.change(screen.getByLabelText('変更前'), {
+      target: { value: '価格は100円です' },
+    })
+    fireEvent.change(screen.getByLabelText('変更後'), {
+      target: { value: '価格は120円です' },
+    })
+    await screen.findByRole('region', { name: '比較結果' })
+    expect(
+      screen.queryByText('行が長いため、変わった文字の強調を省略しました。'),
+    ).toBeNull()
   })
 
   it('結果欄は読み上げ用の文言がはみ出さないよう、位置の基準になる', async () => {

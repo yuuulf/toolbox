@@ -72,7 +72,11 @@ function resultMessage(result: CompareResult): string {
       ? '比較するテキストを入力してください。'
       : `比較できるのは ${MAX_LINES.toLocaleString('ja-JP')} 行までです。`
   }
-  return result.identical ? '差分はありません。' : ''
+  if (result.identical) return '差分はありません。'
+  // 強調がない組を「中が変わっていない」と誤解しないよう、省いたことを知らせる
+  return result.charDiffSkipped
+    ? '行が長いため、変わった文字の強調を省略しました。'
+    : ''
 }
 
 type TextInputProps = {

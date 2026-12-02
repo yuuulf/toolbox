@@ -6,6 +6,8 @@ import {
   generateUuids,
   isPasswordOptions,
   loadPasswordOptions,
+  parsePasswordLength,
+  parseUuidCount,
   PASSWORD_OPTIONS_KEY,
   savePasswordOptions,
 } from './id-generate'
@@ -168,5 +170,23 @@ describe('パスワード設定の保存', () => {
       false,
     )
     expect(isPasswordOptions('x')).toBe(false)
+  })
+})
+
+describe('入力欄の文字列の解釈', () => {
+  it('UUID の個数は 1〜100 の整数だけを数にする', () => {
+    expect(parseUuidCount('1')).toBe(1)
+    expect(parseUuidCount('100')).toBe(100)
+    for (const text of ['', '  ', '0', '101', '1.5', 'abc']) {
+      expect(parseUuidCount(text)).toBeNull()
+    }
+  })
+
+  it('パスワードの長さは 4〜128 の整数だけを数にする', () => {
+    expect(parsePasswordLength('4')).toBe(4)
+    expect(parsePasswordLength('128')).toBe(128)
+    for (const text of ['', '  ', '3', '129', '1.5', 'abc']) {
+      expect(parsePasswordLength(text)).toBeNull()
+    }
   })
 })
