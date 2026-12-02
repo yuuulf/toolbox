@@ -4,6 +4,12 @@ import { splitGraphemes } from './char-count'
 export const MAX_LINES = 5000
 /** 変更された行の組で、文字単位の差分を取る1行の長さの上限（書記素の数） */
 export const MAX_LINE_GRAPHEMES = 1000
+/**
+ * 変更された行の組の書記素の数（変更前と変更後の合計）の、全体での上限。
+ * 文字単位の比較は組の長さと違いの数に比例して重くなるため、超えたらすべての組で文字単位の比較をやめる
+ * （1,000 文字の組 10 組で約 0.1 秒の見込み。入力中に画面が止まらないようにする）
+ */
+export const MAX_PAIR_GRAPHEMES_TOTAL = 20000
 
 export type DiffOp =
   | { kind: 'equal'; a: number; b: number }
@@ -161,7 +167,13 @@ export type DiffRow =
   | { kind: 'removed'; before: Side }
   | { kind: 'added'; after: Side }
 export type CompareResult =
-  | { ok: true; rows: DiffRow[]; identical: boolean }
+  | {
+      ok: true
+      rows: DiffRow[]
+      identical: boolean
+      /** 組の文字数の合計が上限を超え、すべての組で文字単位の強調を省いたか */
+      charDiffSkipped: boolean
+    }
   | { ok: false; reason: 'empty' | 'too-many-lines' }
 
 /** 2つのテキストを行単位で比べ、左右に並べて表示するための行の並びを返す */
@@ -186,26 +198,29 @@ export function compareTexts(before: string, after: string): CompareResult {
   const ops = diffSequences(beforeLines.map(toId), afterLines.map(toId))
 
   const rows: DiffRow[] = []
+  // 組は、文字数の合計を数えてから文字単位で比べるか決めるため、いったん行全体の変更として置いておく
+  const pairs: { row: DiffRow & { kind: 'changed' }; a: string; b: string }[] =
+    []
   let removed: number[] = []
   let added: number[] = []
   const flush = () => {
     // 連続した削除と追加の塊は、先頭から同じ数だけ「変更された行の組」にする
-    const pairs = Math.min(removed.length, added.length)
-    for (let i = 0; i < pairs; i++) {
-      const [beforeSegments, afterSegments] = diffLine(
-        beforeLines[removed[i]],
-        afterLines[added[i]],
-      )
-      rows.push({
+    const pairCount = Math.min(removed.length, added.length)
+    for (let i = 0; i < pairCount; i++) {
+      const a = beforeLines[removed[i]]
+      const b = afterLines[added[i]]
+      const row: DiffRow & { kind: 'changed' } = {
         kind: 'changed',
-        before: { lineNumber: removed[i] + 1, segments: beforeSegments },
-        after: { lineNumber: added[i] + 1, segments: afterSegments },
-      })
+        before: { lineNumber: removed[i] + 1, segments: plain(a, true) },
+        after: { lineNumber: added[i] + 1, segments: plain(b, true) },
+      }
+      rows.push(row)
+      pairs.push({ row, a, b })
     }
-    for (const i of removed.slice(pairs)) {
+    for (const i of removed.slice(pairCount)) {
       rows.push({ kind: 'removed', before: side(i, beforeLines[i]) })
     }
-    for (const j of added.slice(pairs)) {
+    for (const j of added.slice(pairCount)) {
       rows.push({ kind: 'added', after: side(j, afterLines[j]) })
     }
     removed = []
@@ -228,11 +243,40 @@ export function compareTexts(before: string, after: string): CompareResult {
   }
   flush()
 
+  const charDiffSkipped = !highlightPairs(pairs)
   return {
     ok: true,
     rows,
     identical: rows.every((row) => row.kind === 'equal'),
+    charDiffSkipped,
   }
+}
+
+/**
+ * 組の書記素の数の合計が上限以内なら、各組を文字単位で比べて強調を付ける。
+ * 上限を超えたら何もせず（行全体の変更のまま）false を返す
+ */
+function highlightPairs(
+  pairs: { row: DiffRow & { kind: 'changed' }; a: string; b: string }[],
+): boolean {
+  const split: [string[], string[]][] = []
+  let total = 0
+  for (const { a, b } of pairs) {
+    const graphemes: [string[], string[]] = [
+      splitGraphemes(a),
+      splitGraphemes(b),
+    ]
+    total += graphemes[0].length + graphemes[1].length
+    // 超えた時点で数えるのをやめる（残りの組を分割しない）
+    if (total > MAX_PAIR_GRAPHEMES_TOTAL) return false
+    split.push(graphemes)
+  }
+  pairs.forEach(({ row }, i) => {
+    const [beforeSegments, afterSegments] = diffLine(...split[i])
+    if (beforeSegments) row.before.segments = beforeSegments
+    if (afterSegments) row.after.segments = afterSegments
+  })
+  return true
 }
 
 // 空のテキストは0行とする（[''] の1行にすると、空との比較で空行の変更が出てしまう）
@@ -248,12 +292,16 @@ function plain(text: string, changed: boolean): Segment[] {
   return text === '' ? [] : [{ text, changed }]
 }
 
-/** 変更された行の組の中で、変わった書記素の連なりを changed にした Segment を返す */
-function diffLine(before: string, after: string): [Segment[], Segment[]] {
-  const a = splitGraphemes(before)
-  const b = splitGraphemes(after)
+/**
+ * 変更された行の組の中で、変わった書記素の連なりを changed にした Segment を返す。
+ * 1行が長すぎて比べないときは null（行全体の変更のまま）
+ */
+function diffLine(
+  a: string[],
+  b: string[],
+): [Segment[], Segment[]] | [null, null] {
   if (a.length > MAX_LINE_GRAPHEMES || b.length > MAX_LINE_GRAPHEMES) {
-    return [plain(before, true), plain(after, true)]
+    return [null, null]
   }
   const beforeSegments: Segment[] = []
   const afterSegments: Segment[] = []

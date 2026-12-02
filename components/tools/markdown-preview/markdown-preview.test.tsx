@@ -59,6 +59,40 @@ describe('MarkdownPreview', () => {
     expect(preview()).toBeTruthy()
   })
 
+  it('矢印キーだけで3つの表示を続けて選べ、置き場所が変わってもフォーカスが残る', async () => {
+    const user = userEvent.setup()
+    render(<MarkdownPreview />)
+    screen.getByRole('radio', { name: '並べて表示' }).focus()
+    for (const name of ['入力のみ', 'プレビューのみ', '並べて表示']) {
+      await user.keyboard('{ArrowRight}')
+      const radio = screen.getByRole('radio', { name })
+      expect(radio.getAttribute('aria-checked')).toBe('true')
+      expect(document.activeElement).toBe(radio)
+    }
+    expect(screen.queryByLabelText('Markdown')).toBeTruthy()
+    expect(preview()).toBeTruthy()
+  })
+
+  it('表示の切り替えから Tab で次の要素へ移る', async () => {
+    const user = userEvent.setup()
+    render(<MarkdownPreview />)
+    screen.getByRole('radio', { name: '並べて表示' }).focus()
+    await user.tab()
+    expect(document.activeElement).toBe(preview())
+  })
+
+  it('切り替えの外にフォーカスがあるときは、置き場所が変わってもフォーカスを移さない', () => {
+    render(<MarkdownPreview />)
+    // Safari のようにクリックでボタンにフォーカスが移らない場合（fireEvent.click はフォーカスを動かさない）
+    fireEvent.click(screen.getByRole('radio', { name: '入力のみ' }))
+    expect(
+      screen
+        .getByRole('radio', { name: '入力のみ' })
+        .getAttribute('aria-checked'),
+    ).toBe('true')
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('どの表示でも、表示の切り替えを使え、保存ボタンはない', async () => {
     const user = userEvent.setup()
     render(<MarkdownPreview />)

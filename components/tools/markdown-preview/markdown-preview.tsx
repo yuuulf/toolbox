@@ -56,6 +56,9 @@ function Editor({ initialMarkdown, ready }: EditorProps) {
   const inputId = useId()
   const [markdown, setMarkdown] = useState(initialMarkdown)
   const [mode, setMode] = useState<ViewMode>('split')
+  // 「入力のみ」との間の切り替えでは切り替えの部品の置き場所が変わって作り直されるため、
+  // 切り替えの中にフォーカスがある状態で選び直したら、作り直した部品へフォーカスを引き継ぐ
+  const [keepSwitchFocus, setKeepSwitchFocus] = useState(false)
   // 入力欄への反映は即時にし、プレビューの描画は後回しにできるようにする
   const deferredMarkdown = useDeferredValue(markdown)
   const saveFailed = useAutoSave(markdown, ready, saveDraft)
@@ -71,7 +74,19 @@ function Editor({ initialMarkdown, ready }: EditorProps) {
       {saveFailed ? AUTOSAVE_FAILED_MESSAGE : ''}
     </p>
   )
-  const modeSwitch = <ViewModeSwitch value={mode} onChange={setMode} />
+  function handleModeChange(next: ViewMode) {
+    setKeepSwitchFocus(
+      document.activeElement?.closest('[role="radiogroup"]') != null,
+    )
+    setMode(next)
+  }
+  const modeSwitch = (
+    <ViewModeSwitch
+      value={mode}
+      onChange={handleModeChange}
+      focusOnMount={keepSwitchFocus}
+    />
+  )
   // ダウンロードは自動保存の文言と同じく、見えている欄のうち入力欄を優先して1つだけ置く（同じ名前のボタンを重ねないため）
   const downloadButton = (
     <IconButton
