@@ -19,7 +19,8 @@ rules:
   tasks:
     - 各タスクは2時間以内の粒度に分割する
     - ロジックやUIを実装するタスクには対応するテストの追加を含め、npm test の成功を完了条件にする
-    - 最終グループに npm run lint / npm run format:check / npm test / npm run build をまとめて確認するタスクを含める
+    - 最終グループに npm run lint / npm run format:check / npm test / npm run build
+      をまとめて確認するタスクを含める
 
 operations:
   apply:
@@ -36,8 +37,10 @@ operations:
   archive:
     guidance:
       # アーカイブ前の確認（満たさなければアーカイブせず、残りを明示して止まる）
-      - npm run lint / npm run format:check / npm test / npm run build がすべて成功することを確認する
+      - npm run lint / npm run format:check / npm test / npm run build
+        がすべて成功することを確認する
       - tasks.md に未完了のタスクがないことを確認する
       - 仕様（spec）と実装が整合していることを確認する
       # 完了時
       - アーカイブ結果（同期された spec）を要約し、追加で適用が必要なことがあれば明示する
+skillsScope: project
