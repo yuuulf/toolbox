@@ -12,7 +12,7 @@ import {
 import { MarkdownView } from './markdown-view'
 import type { ViewMode } from './view-mode-switch'
 import { ViewModeSwitch } from './view-mode-switch'
-import { useAutoSave } from './use-auto-save'
+import { useAutoSave } from '@/hooks/use-auto-save'
 
 const AUTOSAVE_FAILED_MESSAGE =
   '自動保存できません。再読み込みすると入力が消えます。'

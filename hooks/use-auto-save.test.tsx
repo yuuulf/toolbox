@@ -12,14 +12,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-type Props = { value: string; ready: boolean }
+type Props<T> = { value: T; ready: boolean }
 
 function setup(
   save = vi.fn(() => true),
-  initial: Props = { value: '', ready: true },
+  initial: Props<string> = { value: '', ready: true },
 ) {
   const hook = renderHook(
-    ({ value, ready }: Props) => useAutoSave(value, ready, save),
+    ({ value, ready }: Props<string>) => useAutoSave(value, ready, save),
     {
       initialProps: initial,
     },
@@ -134,5 +134,28 @@ describe('useAutoSave', () => {
     rerender({ value: 'ab', ready: true })
     act(() => vi.advanceTimersByTime(AUTOSAVE_DELAY_MS))
     expect(result.current).toBe(false)
+  })
+
+  it('配列やオブジェクトでも参照の変化で自動保存し、同じ参照では保存しない', () => {
+    type Item = { id: string; text: string }
+    const initial: Item[] = [{ id: '1', text: '最初' }]
+    const updated: Item[] = [{ id: '1', text: '更新' }]
+    const save = vi.fn<(value: Item[]) => boolean>(() => true)
+    const { rerender, unmount } = renderHook(
+      ({ value, ready }: Props<Item[]>) => useAutoSave(value, ready, save),
+      { initialProps: { value: initial, ready: true } },
+    )
+
+    rerender({ value: initial, ready: true })
+    act(() => vi.advanceTimersByTime(AUTOSAVE_DELAY_MS))
+    expect(save).not.toHaveBeenCalled()
+
+    rerender({ value: updated, ready: true })
+    act(() => vi.advanceTimersByTime(AUTOSAVE_DELAY_MS))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save).toHaveBeenCalledWith(updated)
+
+    unmount()
+    expect(save).toHaveBeenCalledTimes(1)
   })
 })
