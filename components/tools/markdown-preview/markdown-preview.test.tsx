@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MARKDOWN_DRAFT_KEY } from '@/lib/tools/markdown-preview'
 import { MarkdownPreview } from './markdown-preview'
-import { AUTOSAVE_DELAY_MS } from './use-auto-save'
+import { AUTOSAVE_DELAY_MS } from '@/hooks/use-auto-save'
 
 vi.mock('./mermaid-diagram', () => ({
   MermaidDiagram: ({ code }: { code: string }) => <div>{code}</div>,

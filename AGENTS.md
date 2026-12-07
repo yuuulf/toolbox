@@ -56,6 +56,8 @@ components/               # React コンポーネント
   tools/                  # ツール固有の UI
     registry.ts           # ツール登録情報（一覧・ナビ・ルートの唯一の情報源。UI を参照するためここに置く）
     json-formatter.tsx
+hooks/                    # 複数のツールで共有するカスタムフック
+  use-auto-save.ts
 lib/                      # React に依存しないロジック
   storage.ts
   base-path.ts            # ベースパス（/toolbox）。next.config.ts と metadata.icons で共有
