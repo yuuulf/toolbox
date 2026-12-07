@@ -5,6 +5,7 @@ import { ColorTool } from './color-tool/color-tool'
 import { IdGenerator } from './id-generator'
 import { JsonFormatter } from './json-formatter'
 import { MarkdownPreview } from './markdown-preview/markdown-preview'
+import { Notepad } from './notepad/notepad'
 import { TextDiff } from './text-diff/text-diff'
 
 export type ToolDefinition = {
@@ -71,6 +72,14 @@ export const tools: ToolDefinition[] = [
       'Markdown を入力と同時にプレビューします。表・タスクリストと Mermaid の図に対応しています。.md ファイルとしてダウンロードできます。',
     storage: 'localStorage',
     component: MarkdownPreview,
+  },
+  {
+    slug: 'notepad',
+    name: 'メモ帳',
+    description:
+      'タイトル付きの複数のメモを書き留めて検索できます。ブラウザに自動保存され、.txt ファイルとしてダウンロードできます。',
+    storage: 'localStorage',
+    component: Notepad,
   },
 ]
 
