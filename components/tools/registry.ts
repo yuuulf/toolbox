@@ -44,6 +44,14 @@ export const tools: ToolDefinition[] = [
     component: IdGenerator,
   },
   {
+    slug: 'pii-masker',
+    name: '個人情報マスキング',
+    description:
+      'AI やチャットに貼る前に、メール・電話番号・IP・API キー・認証情報などをブラウザ内で伏せ字に置換します。',
+    storage: 'none',
+    component: PiiMasker,
+  },
+  {
     slug: 'color-tool',
     name: 'カラー変換/コントラスト',
     description:
@@ -81,14 +89,6 @@ export const tools: ToolDefinition[] = [
       'タイトル付きの複数のメモを書き留めて検索できます。ブラウザに自動保存され、.txt ファイルとしてダウンロードできます。',
     storage: 'localStorage',
     component: Notepad,
-  },
-  {
-    slug: 'pii-masker',
-    name: '個人情報マスキング',
-    description:
-      'AI やチャットに貼る前に、メール・電話番号・IP・API キー・認証情報などをブラウザ内で伏せ字に置換します。',
-    storage: 'none',
-    component: PiiMasker,
   },
 ]
 

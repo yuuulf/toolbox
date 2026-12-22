@@ -28,12 +28,12 @@ describe('ツール登録情報', () => {
       'json-formatter',
       'char-counter',
       'id-generator',
+      'pii-masker',
       'color-tool',
       'checklist',
       'text-diff',
       'markdown-preview',
       'notepad',
-      'pii-masker',
     ])
   })
 })

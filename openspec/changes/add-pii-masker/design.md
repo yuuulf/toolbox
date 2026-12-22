@@ -76,7 +76,7 @@
 
 ### D3. ツールレジストリ登録
 
-- 既存の登録手順どおり、`components/tools/registry.ts` の `tools` 配列末尾に 1 エントリ（`slug: 'pii-masker'`, `name: '個人情報マスキング'`, `storage: 'none'`, `component: PiiMasker`）を追加するだけにする。
+- 既存の登録手順どおり、`components/tools/registry.ts` の `tools` 配列の `id-generator` の直後に 1 エントリ（`slug: 'pii-masker'`, `name: '個人情報マスキング'`, `storage: 'none'`, `component: PiiMasker`）を追加するだけにする。
 - トップページの一覧・サイドバー・モバイルメニュー・`/tools/pii-masker` ページ・`generateStaticParams` はすべて登録情報から自動導出される。
 
 ## Risks / Trade-offs
