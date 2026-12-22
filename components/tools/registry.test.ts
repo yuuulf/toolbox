@@ -23,11 +23,12 @@ describe('ツール登録情報', () => {
     }
   })
 
-  it('8件のツールが登録されている', () => {
+  it('9件のツールが登録されている', () => {
     expect(tools.map((tool) => tool.slug)).toEqual([
       'json-formatter',
       'char-counter',
       'id-generator',
+      'pii-masker',
       'color-tool',
       'checklist',
       'text-diff',

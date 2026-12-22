@@ -6,6 +6,7 @@ import { IdGenerator } from './id-generator'
 import { JsonFormatter } from './json-formatter'
 import { MarkdownPreview } from './markdown-preview/markdown-preview'
 import { Notepad } from './notepad/notepad'
+import { PiiMasker } from './pii-masker/pii-masker'
 import { TextDiff } from './text-diff/text-diff'
 
 export type ToolDefinition = {
@@ -41,6 +42,14 @@ export const tools: ToolDefinition[] = [
     description: 'UUID v4 とランダムなパスワードを生成します。',
     storage: 'localStorage',
     component: IdGenerator,
+  },
+  {
+    slug: 'pii-masker',
+    name: '個人情報マスキング',
+    description:
+      'AI やチャットに貼る前に、メール・電話番号・IP・API キー・認証情報などをブラウザ内で伏せ字に置換します。',
+    storage: 'none',
+    component: PiiMasker,
   },
   {
     slug: 'color-tool',
