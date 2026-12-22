@@ -48,7 +48,7 @@
 `AGENTS.md` のコンポーネント分割規約（おおむね 150 行超・独立状態は分割、barrel `index.ts` なし）に従い、以下の 3 ファイル構成とする。
 
 - `time-converter.tsx`: 全体レイアウト（`grid gap-6 lg:grid-cols-2 lg:min-h-160 lg:flex-1 lg:contain-size` 相当でデスクトップ 2 ペイン・モバイル縦並びを構成し、`1470×800` でページ縦スクロールが発生しないように収める）
-- `timestamp-pane.tsx`: 左ペイン。UNIX タイムスタンプ入力（単位選択: 自動 / 秒 / ミリ秒、「現在時刻」ボタン）、日時＋入力 TZ 逆変換入力、結果表示（ISO 8601・秒・ミリ秒・主要 7 TZ の一覧、各行に `CopyButton`）、エラーの `aria-live="polite"` 表示
+- `timestamp-pane.tsx`: 左ペイン。UNIX タイムスタンプ入力（単位選択: 自動 / 秒 / ミリ秒、「現在時刻」ボタン）、日時＋入力 TZ 逆変換入力、結果表示（秒・ミリ秒・ISO 8601 (UTC / 選択TZ)、各行に `CopyButton`）、エラーの `aria-live="polite"` 表示
 - `era-age-pane.tsx`: 右ペイン。西暦 ⇔ 和暦の相互変換（元号・年・月・日、結果に `CopyButton`）と、満年齢計算（生年月日・基準日・「今日」リセットボタン、結果表示）
 
 - **SSR / Hydration 不一致の防止**:

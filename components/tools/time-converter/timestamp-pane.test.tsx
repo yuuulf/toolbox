@@ -5,17 +5,32 @@ import { describe, expect, it, vi } from 'vitest'
 import { TimestampPane } from './timestamp-pane'
 
 describe('TimestampPane', () => {
-  it('UNIX タイムスタンプ 0 を主要 7 タイムゾーンと ISO 8601 へ変換する', async () => {
+  it('UNIX タイムスタンプ 0 を秒・ミリ秒・ISO 8601 (UTC / 選択TZ) へ変換する', async () => {
     const user = userEvent.setup()
     render(<TimestampPane />)
 
     await user.type(screen.getByLabelText('UNIX タイムスタンプ'), '0')
 
     expect(screen.getByText('1970-01-01T00:00:00.000Z')).toBeInTheDocument()
-    expect(screen.getByText('1970-01-01 00:00:00')).toBeInTheDocument()
-    expect(screen.getByText('UTC+00:00')).toBeInTheDocument()
-    expect(screen.getByText('1970-01-01 09:00:00')).toBeInTheDocument()
-    expect(screen.getByText('UTC+09:00')).toBeInTheDocument()
+    expect(screen.getByText('1970-01-01T09:00:00+09:00')).toBeInTheDocument()
+    expect(screen.getAllByText('0')).toHaveLength(2)
+    expect(
+      screen.queryByRole('heading', { name: '主要タイムゾーン' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('タイムゾーンを切り替えると夏時間オフセットが ISO (選択TZ) に反映される', async () => {
+    const user = userEvent.setup()
+    render(<TimestampPane />)
+
+    const summerSeconds = String(Date.UTC(2024, 6, 1, 12, 0, 0) / 1000)
+    await user.type(screen.getByLabelText('UNIX タイムスタンプ'), summerSeconds)
+    await user.selectOptions(
+      screen.getByLabelText('入力タイムゾーン'),
+      'America/New_York',
+    )
+
+    expect(screen.getByText('2024-07-01T08:00:00-04:00')).toBeInTheDocument()
   })
 
   it('12 桁以上の入力を自動判定でミリ秒として変換する', async () => {

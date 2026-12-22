@@ -2,13 +2,13 @@
 
 ## 1. ロジック
 
-- [x] 1.1 `lib/tools/time-convert.ts`（主要 7 タイムゾーン定数、自動/秒/ミリ秒の判定、範囲検証、UTC オフセット付きフォーマット、日時＋TZ → UNIX タイムスタンプ 2 パス逆変換）と単体テスト `lib/tools/time-convert.test.ts`（秒・ミリ秒自動判定、DST 境界、範囲外・不正日付）を実装し、`npm test` が成功することを確認する
+- [x] 1.1 `lib/tools/time-convert.ts`（タイムゾーン選択定数、自動/秒/ミリ秒の判定、範囲検証、UTC オフセット付きフォーマット、日時＋TZ → UNIX タイムスタンプ 2 パス逆変換）と単体テスト `lib/tools/time-convert.test.ts`（秒・ミリ秒自動判定、DST 境界、範囲外・不正日付）を実装し、`npm test` が成功することを確認する
 - [x] 1.2 `lib/tools/japanese-era.ts`（令和・平成・昭和の年月日ベース相互変換、元年表記・略記、暦の妥当性検証、`calculateAge` 満年齢計算・2 月 29 日ルール・未来生年月日エラー）と単体テスト `lib/tools/japanese-era.test.ts`（全改元境界、閏年・非閏年、範囲外）を実装し、`npm test` が成功することを確認する
 - [x] 1.3 `npm run lint` を実行し、ロジック層にエラーがないことを確認する
 
 ## 2. UI
 
-- [x] 2.1 `components/tools/time-converter/timestamp-pane.tsx`（UNIX タイムスタンプ入力、単位選択、「現在時刻」ボタン、日時＋入力 TZ 逆変換、主要 7 TZ と ISO 8601・秒・ミリ秒の結果表示と `CopyButton`、`aria-live="polite"` エラー表示）と `timestamp-pane.test.tsx` を実装し、`npm test` が成功することを確認する
+- [x] 2.1 `components/tools/time-converter/timestamp-pane.tsx`（UNIX タイムスタンプ入力、単位選択、「現在時刻」ボタン、日時＋入力 TZ 逆変換、秒・ミリ秒・ISO 8601（UTC / 選択TZ）の結果表示と `CopyButton`、`aria-live="polite"` エラー表示）と `timestamp-pane.test.tsx` を実装し、`npm test` が成功することを確認する
 - [x] 2.2 `components/tools/time-converter/era-age-pane.tsx`（西暦 ⇔ 和暦の相互変換と `CopyButton`、満年齢の生年月日・基準日入力と「今日」ボタン、`useSyncExternalStore` による Hydration 安全な初期基準日、`aria-live="polite"` エラー表示）と `era-age-pane.test.tsx` を実装し、`npm test` が成功することを確認する
 - [x] 2.3 `components/tools/time-converter/time-converter.tsx`（デスクトップ 2 ペイン・モバイル縦並びレイアウト、`lg:min-h-160 lg:flex-1 lg:contain-size` 相当で縦スクロールを抑制）と `time-converter.test.tsx`（統合表示と `localStorage` 非書き込み確認）を実装し、`npm test` が成功することを確認する
 - [x] 2.4 `npm run lint` を実行し、UI 層にエラーがないことを確認する

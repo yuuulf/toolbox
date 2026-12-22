@@ -45,19 +45,13 @@ export type ParseDateTimeResult =
   | { ok: true; epochMs: number }
   | { ok: false; kind: TimeErrorKind; error: string }
 
-export type ZonedTimeEntry = {
-  id: TimeZoneId
-  label: string
-  formatted: string
-  offset: string
-}
-
 export type ConvertedTime = {
   epochSeconds: number
   epochMs: number
   isoUtc: string
   isoSelected: string
-  zones: ZonedTimeEntry[]
+  selectedFormatted: string
+  selectedOffset: string
 }
 
 const formatterCache = new Map<TimeZoneId, Intl.DateTimeFormat>()
@@ -200,16 +194,6 @@ export function convertEpochMs(
   selectedTimeZone: TimeZoneId = 'Asia/Tokyo',
 ): ConvertedTime {
   const epochSeconds = Math.floor(epochMs / 1000)
-  const zones: ZonedTimeEntry[] = TIME_ZONES.map((zone) => {
-    const parts = getZonedParts(epochMs, zone.id)
-    return {
-      id: zone.id,
-      label: zone.label,
-      formatted: parts.formatted,
-      offset: parts.offset,
-    }
-  })
-
   const selectedParts = getZonedParts(epochMs, selectedTimeZone)
 
   return {
@@ -217,7 +201,8 @@ export function convertEpochMs(
     epochMs: epochMs === 0 ? 0 : epochMs,
     isoUtc: new Date(epochMs).toISOString(),
     isoSelected: selectedParts.iso,
-    zones,
+    selectedFormatted: selectedParts.formatted,
+    selectedOffset: selectedParts.offset,
   }
 }
 

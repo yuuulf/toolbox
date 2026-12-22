@@ -220,37 +220,6 @@ export function TimestampPane() {
           </div>
         ))}
       </dl>
-
-      <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-medium">主要タイムゾーン</h3>
-        <dl className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          {TIME_ZONES.map((zone) => {
-            const entry = converted?.zones.find((item) => item.id === zone.id)
-            const value = entry?.formatted ?? ''
-            return (
-              <div
-                key={zone.id}
-                className="flex items-center gap-2 px-3 py-1 text-sm"
-              >
-                <dt className="flex w-36 shrink-0 flex-col leading-tight sm:w-44 sm:flex-row sm:items-baseline sm:justify-between sm:gap-1">
-                  <span className="truncate font-medium">{zone.label}</span>
-                  <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                    {entry?.offset ?? ''}
-                  </span>
-                </dt>
-                <dd className="min-w-0 flex-1 truncate font-mono text-sm">
-                  {value}
-                </dd>
-                <CopyButton
-                  text={value}
-                  label={`${zone.label} の日時をコピー`}
-                  variant="subtle"
-                />
-              </div>
-            )
-          })}
-        </dl>
-      </div>
     </section>
   )
 }

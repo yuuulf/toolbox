@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  TIME_ZONES,
   convertEpochMs,
   parseDateTimeInput,
   parseTimestampInput,
@@ -66,49 +65,64 @@ describe('parseTimestampInput', () => {
 })
 
 describe('convertEpochMs', () => {
-  it('UNIX エポック 0 を主要 7 タイムゾーンへ変換する', () => {
-    const converted = convertEpochMs(0, 'Asia/Tokyo')
-    expect(converted.epochSeconds).toBe(0)
-    expect(converted.epochMs).toBe(0)
-    expect(converted.isoUtc).toBe('1970-01-01T00:00:00.000Z')
-    expect(converted.isoSelected).toBe('1970-01-01T09:00:00+09:00')
-    expect(converted.zones).toHaveLength(TIME_ZONES.length)
-
-    const utc = converted.zones.find((z) => z.id === 'UTC')
-    const tokyo = converted.zones.find((z) => z.id === 'Asia/Tokyo')
-    expect(utc).toMatchObject({
-      formatted: '1970-01-01 00:00:00',
-      offset: 'UTC+00:00',
+  it('UNIX エポック 0 を UTC と選択タイムゾーンの ISO 8601 へ変換する', () => {
+    const tokyo = convertEpochMs(0, 'Asia/Tokyo')
+    expect(tokyo).toEqual({
+      epochSeconds: 0,
+      epochMs: 0,
+      isoUtc: '1970-01-01T00:00:00.000Z',
+      isoSelected: '1970-01-01T09:00:00+09:00',
+      selectedFormatted: '1970-01-01 09:00:00',
+      selectedOffset: 'UTC+09:00',
     })
-    expect(tokyo).toMatchObject({
-      formatted: '1970-01-01 09:00:00',
-      offset: 'UTC+09:00',
+
+    const utc = convertEpochMs(0, 'UTC')
+    expect(utc).toMatchObject({
+      isoSelected: '1970-01-01T00:00:00+00:00',
+      selectedFormatted: '1970-01-01 00:00:00',
+      selectedOffset: 'UTC+00:00',
     })
   })
 
   it('夏時間と標準時の UTC オフセットを自動で反映する', () => {
-    const summer = convertEpochMs(Date.UTC(2024, 6, 1, 12, 0, 0), 'UTC')
-    expect(summer.zones.find((z) => z.id === 'America/New_York')).toMatchObject(
-      {
-        formatted: '2024-07-01 08:00:00',
-        offset: 'UTC-04:00',
-      },
+    const summerNy = convertEpochMs(
+      Date.UTC(2024, 6, 1, 12, 0, 0),
+      'America/New_York',
     )
-    expect(summer.zones.find((z) => z.id === 'Europe/London')).toMatchObject({
-      formatted: '2024-07-01 13:00:00',
-      offset: 'UTC+01:00',
+    expect(summerNy).toMatchObject({
+      isoSelected: '2024-07-01T08:00:00-04:00',
+      selectedFormatted: '2024-07-01 08:00:00',
+      selectedOffset: 'UTC-04:00',
     })
 
-    const winter = convertEpochMs(Date.UTC(2024, 0, 1, 12, 0, 0), 'UTC')
-    expect(winter.zones.find((z) => z.id === 'America/New_York')).toMatchObject(
-      {
-        formatted: '2024-01-01 07:00:00',
-        offset: 'UTC-05:00',
-      },
+    const summerLondon = convertEpochMs(
+      Date.UTC(2024, 6, 1, 12, 0, 0),
+      'Europe/London',
     )
-    expect(winter.zones.find((z) => z.id === 'Europe/London')).toMatchObject({
-      formatted: '2024-01-01 12:00:00',
-      offset: 'UTC+00:00',
+    expect(summerLondon).toMatchObject({
+      isoSelected: '2024-07-01T13:00:00+01:00',
+      selectedFormatted: '2024-07-01 13:00:00',
+      selectedOffset: 'UTC+01:00',
+    })
+
+    const winterNy = convertEpochMs(
+      Date.UTC(2024, 0, 1, 12, 0, 0),
+      'America/New_York',
+    )
+    expect(winterNy).toMatchObject({
+      isoSelected: '2024-01-01T07:00:00-05:00',
+      selectedFormatted: '2024-01-01 07:00:00',
+      selectedOffset: 'UTC-05:00',
+    })
+
+    const winterLondon = convertEpochMs(
+      Date.UTC(2024, 0, 1, 12, 0, 0),
+      'Europe/London',
+    )
+    expect(winterLondon).toMatchObject({
+      isoSelected: '2024-01-01T12:00:00+00:00',
+      selectedFormatted: '2024-01-01 12:00:00',
+      selectedOffset: 'UTC+00:00',
     })
   })
 })
