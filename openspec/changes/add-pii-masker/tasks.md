@@ -22,7 +22,7 @@
 
 - [x] 4.1 `npm run lint` / `npm run format:check` / `npm test` / `mise exec -- npm run build` をすべて実行し、エラーなく成功することを確認する
 - [x] 4.2 開発サーバーで `/toolbox/tools/pii-masker/` を開き、ライト・ダーク両モードで全 7 種＋カスタム語句の検出、ON/OFF 切り替え、3 種の表記形式切り替え、コピー、クリア、外部通信が発生しないこと、再読み込みで状態が残らないこと、表示領域 1470×800 / 1470×1100 / 1470×700 / 幅 360px でのレイアウトとスクロールを確認する
-- [ ] 4.3 作業ブランチ（`add-pii-masker`）を push して PR を作成し、CI（`verify`）が成功することを確認する
+- [x] 4.3 作業ブランチ（`add-pii-masker`）を push して PR を作成し、CI（`verify`）が成功することを確認する
 
 ## Workflow follow-up
 
