@@ -13,6 +13,7 @@
 | UUID/パスワード生成     | `/tools/id-generator`     | UUID v4 とランダムなパスワードを生成します。                                                                                       | localStorage（パスワード生成の設定のみ）       |
 | 個人情報マスキング      | `/tools/pii-masker`       | AI やチャットに貼る前に、メール・電話番号・IP・API キー・認証情報などをブラウザ内で伏せ字に置換します。                            | なし                                           |
 | カラー変換/コントラスト | `/tools/color-tool`       | HEX・RGB・HSL を相互に変換し、文字色と背景色のコントラスト比を確かめます。                                                         | localStorage（お気に入りの色のみ）             |
+| UNIX時間・和暦・TZ変換  | `/tools/time-converter`   | UNIX タイムスタンプと主要タイムゾーンの日時を相互変換し、西暦・和暦（令和・平成・昭和）と満年齢も計算できます。                    | なし                                           |
 | チェックリスト          | `/tools/checklist`        | タグと期限を付けて並び替えられるチェックリストです。                                                                               | localStorage（項目・チェックの状態・並び順）   |
 | テキスト差分比較        | `/tools/text-diff`        | 2つのテキストを行ごとに比べ、追加・削除された行と変わった文字を左右に並べて表示します。                                            | なし                                           |
 | Markdownプレビュー      | `/tools/markdown-preview` | Markdown を入力と同時にプレビューします。表・タスクリストと Mermaid の図に対応しています。.md ファイルとしてダウンロードできます。 | localStorage（入力した Markdown を自動で1件）  |

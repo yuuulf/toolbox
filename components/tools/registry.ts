@@ -8,6 +8,7 @@ import { MarkdownPreview } from './markdown-preview/markdown-preview'
 import { Notepad } from './notepad/notepad'
 import { PiiMasker } from './pii-masker/pii-masker'
 import { TextDiff } from './text-diff/text-diff'
+import { TimeConverter } from './time-converter/time-converter'
 
 export type ToolDefinition = {
   /** URL に使う識別子（`/tools/<slug>`）。kebab-case */
@@ -58,6 +59,14 @@ export const tools: ToolDefinition[] = [
       'HEX・RGB・HSL を相互に変換し、文字色と背景色のコントラスト比を確かめます。',
     storage: 'localStorage',
     component: ColorTool,
+  },
+  {
+    slug: 'time-converter',
+    name: 'UNIX時間・和暦・TZ変換',
+    description:
+      'UNIX タイムスタンプと主要タイムゾーンの日時を相互変換し、西暦・和暦（令和・平成・昭和）と満年齢も計算できます。',
+    storage: 'none',
+    component: TimeConverter,
   },
   {
     slug: 'checklist',
