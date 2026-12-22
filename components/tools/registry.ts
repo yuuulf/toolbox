@@ -6,6 +6,7 @@ import { IdGenerator } from './id-generator'
 import { JsonFormatter } from './json-formatter'
 import { MarkdownPreview } from './markdown-preview/markdown-preview'
 import { Notepad } from './notepad/notepad'
+import { PiiMasker } from './pii-masker/pii-masker'
 import { TextDiff } from './text-diff/text-diff'
 
 export type ToolDefinition = {
@@ -80,6 +81,14 @@ export const tools: ToolDefinition[] = [
       'タイトル付きの複数のメモを書き留めて検索できます。ブラウザに自動保存され、.txt ファイルとしてダウンロードできます。',
     storage: 'localStorage',
     component: Notepad,
+  },
+  {
+    slug: 'pii-masker',
+    name: '個人情報マスキング',
+    description:
+      'AI やチャットに貼る前に、メール・電話番号・IP・API キー・認証情報などをブラウザ内で伏せ字に置換します。',
+    storage: 'none',
+    component: PiiMasker,
   },
 ]
 
